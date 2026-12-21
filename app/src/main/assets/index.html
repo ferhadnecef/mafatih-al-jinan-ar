@@ -1051,7 +1051,7 @@ function step(d){
   hits[hi].classList.remove('on');
   hi=(hi+d+hits.length)%hits.length;
   hits[hi].classList.add('on');
-  hits[hi].scrollIntoView({block:'center'});
+  setTimeout(()=>{if(hits[hi])hits[hi].scrollIntoView({block:'center'})},40);
   const info=$('hitsInfo');info.hidden=false;info.textContent=(hi+1)+'/'+hits.length;
 }
 
