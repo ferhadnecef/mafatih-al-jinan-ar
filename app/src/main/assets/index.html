@@ -752,6 +752,20 @@ function showEvent(i){
 function quick(l){const d=chips(l);d.classList.add('quick');return d}
 function qhead(){const h=el('div','qhead');h.append(el('h2','','وصول سريع'),btn('qedit','✎ تعديل',editor));return h}
 
+function showMonthCalendar(mo, monName){
+  const o=$('qe');o.hidden=false;B.style.overflow='hidden';o.textContent='';
+  const top=el('div','qtop');top.append(el('b','','مناسبات شهر '+monName),btn('done','إغلاق',closeEditor));
+  const wrap=el('div','qwrap');
+  const list=EV.filter(x=>x[0]==mo&&E[x[3]]).slice().sort((a,b)=>(a[1]||99)-(b[1]||99)||(b[2]-a[2]));
+  if(!list.length){wrap.append(el('p','meta-note','لا توجد مناسبات مسجلة لهذا الشهر'));}
+  for(const x of list){
+    const dLbl=x[1]===0?'آخر الشهر':(x[1]+' '+monName+(x[2]?' (ليلة)':''));
+    const b=btn('item',dLbl+' — '+x[4],()=>{closeEditor();showEvent(x[3])});
+    wrap.append(b);
+  }
+  o.append(top,wrap);
+}
+
 function editor(){
   const o=$('qe');let l=getQuick();o.hidden=false;B.style.overflow='hidden';o.textContent='';
   const save=()=>{set('quick',l);rows()};
@@ -869,17 +883,17 @@ function home(){
     acts.append(btn('resume-hist-btn','السجل',()=>openHist(true)));
     c.append(info,acts);M.append(c);
   }
-  const now=new Date(),WD=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'],d=WD[now.getDay()];
-  const t=el('div','card'),day=el('div','day'),hn=hijri(),eve=now.getHours()+now.getMinutes()/60>=+get('mg','18');
-  day.append(el('small','',hn.night?'ليلة '+WD[(now.getDay()+(eve?1:0))%7]:'يوم '+d));
+  const now=new Date(),WD=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'],wd=now.getDay(),hn=hijri(),eve=now.getHours()+now.getMinutes()/60>=+get('mg','18'),effWd=(wd+(eve?1:0))%7,d=WD[effWd];
+  const t=el('div','card'),day=el('div','day');
+  day.append(el('small','',hn.night?'ليلة '+d:'يوم '+d));
   t.append(day);
   const z=E.findIndex(e=>N(e.t).replace(/[\[\]]/g,'')==N('يوم '+d));
   const list=[['دعاء يوم '+d,find('دعاء يوم '+d)],['زيارة يوم '+d,z]];
-  if(now.getDay()==4)list.push(['دعاء كميل',find('دعاء كميل')]);
-  if(now.getDay()==5)list.push(['دعاء الندبة',find('دعاء الندبة')]);
+  if(wd==4||(effWd==5&&hn.night))list.push(['دعاء كميل',find('دعاء كميل')]);
+  if(effWd==5)list.push(['دعاء الندبة',find('دعاء الندبة')]);
   const row=chips(list);t.append(row);
   try{
-    const{d:hd}=hijri(),f=o=>new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura',o).format(hd);
+    const{d:hd}=hn,f=o=>new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura',o).format(hd);
     const mo=+new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{month:'numeric'}).format(hd);
     const ch=E.map((e,i)=>i).filter(i=>G[E[i].g].includes('الباب الثاني')&&E[i].d==1),k=[6,7,8,9,9,9,0,1,2,3,4,5][mo-1];
     if(ch[k]!==undefined){
@@ -889,7 +903,11 @@ function home(){
         for(const x of evs){const b=btn(x[2]?'ev up':'ev',x[1],()=>showEvent(x[0]));b.setAttribute('aria-label',x[1]+' — الأعمال');box.append(b)}
         day.append(box);
       }
-      day.append(el('b','',f({day:'numeric',month:'long',year:'numeric'}).replace(/\s*هـ\s*$/,'')));
+      const monAr=f({month:'long'});
+      const hdBtn=el('b','',f({day:'numeric',month:'long',year:'numeric'}).replace(/\s*هـ\s*$/,'')+' ▾');
+      hdBtn.style.cursor='pointer';
+      hdBtn.onclick=()=>showMonthCalendar(mo,monAr);
+      day.append(hdBtn);
       row.append(btn('','أعمال هذا الشهر',()=>go('#r/'+ch[k])));
     }
   }catch(e){}
